@@ -492,17 +492,62 @@
             animation: zoomIn 0.3s ease;
         }
         .image-modal-close {
-            position: absolute;
-            top: 20px;
-            right: 30px;
             color: white;
             font-size: 2rem;
             font-weight: bold;
             cursor: pointer;
-            z-index: 1001;
             transition: color 0.3s ease;
+            line-height: 1;
         }
         .image-modal-close:hover { color: #0083CA; }
+        .image-modal-controls {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            z-index: 1001;
+        }
+        .image-modal-download {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: white;
+            text-decoration: none;
+            font-size: 1rem;
+            font-weight: 500;
+            padding: 10px 16px;
+            background: rgba(0, 131, 202, 0.9);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+        .image-modal-download:hover {
+            background: #0083CA;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 131, 202, 0.4);
+        }
+        .image-modal-download svg {
+            width: 20px;
+            height: 20px;
+        }
+        @media (max-width: 768px) {
+            .image-modal-controls {
+                top: 15px;
+                right: 15px;
+                gap: 12px;
+            }
+            .image-modal-download {
+                padding: 8px 12px;
+                font-size: 0.9rem;
+            }
+            .image-modal-download span {
+                display: none;
+            }
+        }
         @keyframes fadeIn {
             from { opacity: 0; }
             to { opacity: 1; }
@@ -821,8 +866,18 @@
 
     <!-- Image Modal -->
     <div id="imageModal" class="image-modal">
-        <span class="image-modal-close" onclick="closeImageModal()">&times;</span>
-        <img class="image-modal-content" id="modalImage" alt="">
+        <div class="image-modal-controls">
+            <button id="downloadBtn" class="image-modal-download" onclick="downloadImage(event)" title="Télécharger l'image">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Télécharger</span>
+            </button>
+            <span class="image-modal-close" onclick="closeImageModal()">&times;</span>
+        </div>
+        <img class="image-modal-content" id="modalImage" alt="" crossorigin="anonymous">
     </div>
 
     <!-- Initialize Components -->
@@ -914,11 +969,16 @@
         });
 
         // Image modal functions
+        let currentImageSrc = '';
+        
         function openImageModal(src, alt) {
             const modal = document.getElementById('imageModal');
             const modalImg = document.getElementById('modalImage');
+            
             modalImg.src = src;
             modalImg.alt = alt;
+            currentImageSrc = src;
+            
             modal.classList.add('show');
             document.body.style.overflow = 'hidden';
         }
@@ -927,6 +987,31 @@
             const modal = document.getElementById('imageModal');
             modal.classList.remove('show');
             document.body.style.overflow = 'auto';
+        }
+        
+        function downloadImage(e) {
+            e.preventDefault();
+            
+            const filename = currentImageSrc.split('/').pop();
+            
+            const img = document.getElementById('modalImage');
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            canvas.width = img.naturalWidth;
+            canvas.height = img.naturalHeight;
+            ctx.drawImage(img, 0, 0);
+            
+            canvas.toBlob(function(blob) {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename.replace('.webp', '.png');
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 'image/png');
         }
 
         document.getElementById('imageModal').addEventListener('click', function(e) {
